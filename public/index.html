@@ -15,8 +15,7 @@ if(location.pathname==='/chat'){
   app.innerHTML='<div id="log"></div><input id="t" placeholder="Type a message"><button id="s">Send</button>';
   const load=b=>api('/api/chat/'+encodeURIComponent(id),b).then(d=>log.innerHTML=bubbles(d.messages)).catch(()=>log.textContent='Chat not found');
   s.onclick=()=>{if(t.value.trim()){load({text:t.value});t.value=''}};
-  t.onkeydown=e=>e.key==='Enter'&&s.onclick();load();setInterval(load,4000);
-}else{
+  t.onkeydown=e=>{if(e.key==='Enter')s.onclick()};load();setInterval(load,4000);}else{
   app.innerHTML='<div id="stats"></div><select id="f"><option value="">All statuses</option><option>active</option><option>resolved</option><option>handoff</option><option>human</option><option>closed</option><option>opted_out</option></select> <input id="q" placeholder="Search AWB or brand"> <button id="sync">Sync from TMS</button><div id="detail"></div><div class="w"><table id="tb"></table></div>';
   let data=[],open;
   const draw=()=>{tb.innerHTML='<tr><th>AWB<th>Brand<th>Reason<th>Status<th>Outcome<th>Phone</tr>'+data.filter(c=>(!f.value||c.status===f.value)&&(c.awb+c.brand).toLowerCase().includes(q.value.toLowerCase())).map(c=>`<tr data-id="${c.id}">${[c.awb,c.brand,c.reason,c.status,c.outcome,c.phone].map(x=>'<td>'+esc(x)).join('')}</tr>`).join('')};
