@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dellivery NDR Rescue</title>
+<style>
+body{font:15px system-ui,sans-serif;margin:0;background:#f4f6f5;color:#17211d}header{background:#075e54;color:#fff;padding:12px 16px}main{padding:12px;max-width:1000px;margin:auto}
+.m{display:inline-block;background:#fff;padding:10px 16px;margin:4px;border-radius:8px}table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}tr[data-id]{cursor:pointer}
+#log div{background:#fff;padding:8px 12px;margin:6px 0;border-radius:8px;max-width:80%;white-space:pre-wrap}#log .customer{background:#dcf8c6;margin-left:auto}
+input,button,select{font:inherit;padding:8px;margin:4px 0}.w{overflow-x:auto}
+</style>
+<header><b>Dellivery NDR Rescue</b></header><main id="app"></main>
+<script>
+const app=document.getElementById('app'),id=new URLSearchParams(location.search).get('id');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bubbles=l=>l.map(e=>`<div class="${esc(e.type)}" title="${esc(e.at)}">${['customer','agent'].includes(e.type)?'':'<small>'+esc(e.type)+'</small> '}${esc(e.text)}</div>`).join('');
+const api=(u,b)=>fetch(u,{method:b?'POST':'GET',headers:{'x-admin-token':sessionStorage.t||''},body:b&&JSON.stringify(b)}).then(async r=>{if(!r.ok)throw r.status===401?401:(await r.json().catch(()=>({}))).error||r.status;return r.json()});
+if(location.pathname==='/chat'){
+  app.innerHTML='<div id="log"></div><input id="t" placeholder="Type a message"><button id="s">Send</button>';
+  const load=b=>api('/api/chat/'+encodeURIComponent(id),b).then(d=>log.innerHTML=bubbles(d.messages)).catch(()=>log.textContent='Chat not found');
+  s.onclick=()=>{if(t.value.trim()){load({text:t.value});t.value=''}};
+  t.onkeydown=e=>e.key==='Enter'&&s.onclick();load();setInterval(load,4000);
+}else{
+  app.innerHTML='<div id="stats"></div><select id="f"><option value="">All statuses</option><option>active</option><option>resolved</option><option>handoff</option><option>human</option><option>closed</option><option>opted_out</option></select> <input id="q" placeholder="Search AWB or brand"> <button id="sync">Sync from TMS</button><div id="detail"></div><div class="w"><table id="tb"></table></div>';
+  let data=[],open;
+  const draw=()=>{tb.innerHTML='<tr><th>AWB<th>Brand<th>Reason<th>Status<th>Outcome<th>Phone</tr>'+data.filter(c=>(!f.value||c.status===f.value)&&(c.awb+c.brand).toLowerCase().includes(q.value.toLowerCase())).map(c=>`<tr data-id="${c.id}">${[c.awb,c.brand,c.reason,c.status,c.outcome,c.phone].map(x=>'<td>'+esc(x)).join('')}</tr>`).join('')};
+  const show=()=>{const c=data.find(x=>x.id===open);if(!c)return;const v=window.r?.value||'';detail.innerHTML=`<h3>${esc(c.awb)}</h3><a href="/chat?id=${c.id}" target="_blank">Open customer chat</a><div id="log">${bubbles(c.timeline)}</div><input id="r" placeholder="Reply as desk"><button id="take">Take over / send</button>`;r.value=v;take.onclick=()=>api('/api/admin/takeover',{id:c.id,text:r.value}).then(()=>{r.value='';load()})};
+  const load=()=>api('/api/admin/list').then(d=>{data=d.conversations;const m=d.metrics;stats.innerHTML=[['Contacted',m.contacted],['Resolved',m.resolved],['Rescued',m.rescuedPct+'%'],['Median resolve',m.medianMinutes+' min']].map(x=>`<span class="m">${x[0]}: <b>${x[1]}</b></span>`).join('');draw();if(document.activeElement?.id!=='r')show()}).catch(e=>{if(e===401){const v=prompt('Admin token');if(v){sessionStorage.t=v;load()}}});
+  f.onchange=q.oninput=draw;tb.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr){open=tr.dataset.id;show()}};
+  sync.onclick=()=>api('/api/admin/sync',{}).then(load).catch(e=>alert('Sync failed: '+e));load();setInterval(load,8000);
+}
+</script>

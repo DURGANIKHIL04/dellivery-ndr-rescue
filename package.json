@@ -1,0 +1,2 @@
+{ "name": "dellivery-ndr-rescue", "version": "1.0.0", "private": true, "engines": { "node": ">=20" },
+  "scripts": { "start": "node src/server.js", "test": "node --test test/flow.test.js", "eval": "node test/eval.js" } }
